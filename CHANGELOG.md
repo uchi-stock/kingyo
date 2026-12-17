@@ -1,3 +1,10 @@
+# [1.45.0](https://github.com/uchi-stock/kingyo/compare/v1.44.0...v1.45.0) (2026-12-17)
+
+
+### Features
+
+* 進められる変更をまとめる ([#187](https://github.com/uchi-stock/kingyo/issues/187)) ([676aa9d](https://github.com/uchi-stock/kingyo/commit/676aa9d6a82942de5fa3e42493f9b4f6ab2e0262))
+
 # [1.44.0](https://github.com/uchi-stock/kingyo/compare/v1.43.0...v1.44.0) (2026-12-17)
 
 
