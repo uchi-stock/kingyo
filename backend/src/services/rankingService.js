@@ -55,7 +55,14 @@ export function createRankingService(repository) {
       return sortAndTrim(entries).map(toPublicEntry)
     },
 
-    async addRankingEntry({ timeMs, catchCount }) {
+    async addRankingEntry(input) {
+      // JSONとして妥当でも、null・配列・数値・文字列は記録の形をしていない。
+      // そのまま分割代入するとTypeErrorになり、400ではなく500として返るため、
+      // ここで入力検証エラーへ寄せる（issue #167）
+      if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+        throw new ValidationError('リクエストボディはオブジェクトである必要があります')
+      }
+      const { timeMs, catchCount } = input
       assertNonNegativeNumber(timeMs, 'timeMs')
       assertNonNegativeNumber(catchCount, 'catchCount')
       assertPlausibleEntry({ timeMs, catchCount })
