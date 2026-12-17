@@ -1,3 +1,10 @@
+# [1.44.0](https://github.com/uchi-stock/kingyo/compare/v1.43.0...v1.44.0) (2026-12-17)
+
+
+### Features
+
+* 棚卸しで進められる変更をまとめる ([#184](https://github.com/uchi-stock/kingyo/issues/184)) ([8798530](https://github.com/uchi-stock/kingyo/commit/8798530828c316b868591d2a227a0ec77fe9d1a3)), closes [#166](https://github.com/uchi-stock/kingyo/issues/166)
+
 # [1.43.0](https://github.com/uchi-stock/kingyo/compare/v1.42.1...v1.43.0) (2026-12-17)
 
 
