@@ -49,6 +49,27 @@ describe('router', () => {
     expect(response.statusCode).toBe(400)
   })
 
+  it.each(['null', '[]', '123', '"text"', 'true'])(
+    'POST /rankingでボディがオブジェクトでないJSON（%s）の場合は400を返す',
+    async (body) => {
+      const response = await router.handleRequest({ method: 'POST', path: '/ranking', body })
+      expect(response.statusCode).toBe(400)
+    },
+  )
+
+  it('想定外のエラーは握り潰さずに投げる', async () => {
+    const failingRouter = createRouter({
+      rankingService: {
+        getRanking: async () => {
+          throw new Error('repository unavailable')
+        },
+      },
+    })
+    await expect(failingRouter.handleRequest({ method: 'GET', path: '/ranking' })).rejects.toThrow(
+      'repository unavailable',
+    )
+  })
+
   it('未定義のルートは404を返す', async () => {
     const response = await router.handleRequest({ method: 'GET', path: '/unknown' })
     expect(response.statusCode).toBe(404)
