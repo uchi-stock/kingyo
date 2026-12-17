@@ -93,6 +93,8 @@ async function catchAllGoldfish(pond: HTMLElement, nowRef: { current: number }) 
 // （issue #73）、実際のゲームロジックによる再生かどうかはコンストラクタ呼び出しの有無ではなく、
 // アンロック分の1回を超えてplay()が呼ばれたかどうかで判定する
 function mockAudioPlayCounts(): Map<string, number> {
+  // 効果音は既定でオフのため（issue #155）、再生を検証するテストではオンにしておく
+  window.localStorage.setItem('kingyo:sound-enabled', 'true');
   const playCountsBySrc = new Map<string, number>();
   const AudioMock = vi.fn().mockImplementation(function AudioMock(src?: string) {
     const resolvedSrc = src ?? '';
@@ -162,6 +164,23 @@ describe('App', () => {
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('音声は既定でオフで、ボタンで切り替えると設定が保存される（issue #155）', () => {
+    render(<App />);
+    const button = screen.getByTestId('sound-toggle-button');
+    expect(button).toHaveTextContent('音声: オフ');
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(button);
+    expect(button).toHaveTextContent('音声: オン');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(window.localStorage.getItem('kingyo:sound-enabled')).toBe('true');
+
+    fireEvent.click(button);
+    expect(button).toHaveTextContent('音声: オフ');
+    expect(window.localStorage.getItem('kingyo:sound-enabled')).toBe('false');
   });
 
   it('renders without crashing', () => {
@@ -453,14 +472,17 @@ describe('App', () => {
     const before = parseTranslateVwVh(beforeTransform);
 
     // 逃走中は通常速度の3倍（15%/秒）で泳ぐため、0.2秒でも通常（最大1%）を大きく上回る
-    // 距離（最大3%）を移動する
-    now += 200;
+    // 距離（最大3%）を移動する。
+    // 「transformが変わった」時点で判定すると、時刻を進める直前の通常フレーム
+    // （移動量が小さい）でwaitForが解決してしまうことがあるため（issue #164）、
+    // 距離そのものが閾値を超えるまで待つ。ポーリングのたびに時刻も進め、
+    // requestAnimationFrameのティック回数に依存しないようにする。
     await waitFor(() => {
-      expect(screen.getAllByTestId('goldfish')[0].style.transform).not.toBe(beforeTransform);
+      now += 50;
+      const after = parseTranslateVwVh(screen.getAllByTestId('goldfish')[0].style.transform);
+      const distance = Math.hypot(after.xVw - before.xVw, after.yVh - before.yVh);
+      expect(distance).toBeGreaterThan(1.5);
     });
-    const after = parseTranslateVwVh(screen.getAllByTestId('goldfish')[0].style.transform);
-    const distance = Math.hypot(after.xVw - before.xVw, after.yVh - before.yVh);
-    expect(distance).toBeGreaterThan(1.5);
   });
 
   it('金魚の真上でも、勢いよく掬うと位置に関わらずポイが破れて捕獲に失敗する（issue #82, #85）', async () => {

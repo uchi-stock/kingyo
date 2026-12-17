@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from 'react'
 // 再生のたびに新規生成せずに済む。ブラウザの自動再生ポリシーにより、ユーザー操作を
 // 伴わない再生（傾きセンサー由来のジェスチャー等）ではplay()が拒否されることがあるため、
 // Promiseのrejectは無視し、機能全体に影響しないようにする（issue #48）
-export function usePlaySound(url: string): () => void {
+export function usePlaySound(url: string, enabled = true): () => void {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   const getAudio = useCallback(() => {
@@ -24,6 +24,9 @@ export function usePlaySound(url: string): () => void {
   // （無音で）play()→pause()しておくことで、その要素を「ユーザー操作に紐づく再生」として
   // ブラウザに認識させ、以降のセンサー由来の再生がブロックされないようにする
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     const unlockOnFirstPointerDown = () => {
       const audio = getAudio()
       if (!audio) {
@@ -43,9 +46,12 @@ export function usePlaySound(url: string): () => void {
     }
     window.addEventListener('pointerdown', unlockOnFirstPointerDown, { once: true })
     return () => window.removeEventListener('pointerdown', unlockOnFirstPointerDown)
-  }, [getAudio])
+  }, [getAudio, enabled])
 
   return useCallback(() => {
+    if (!enabled) {
+      return;
+    }
     const audio = getAudio()
     if (!audio) {
       return
@@ -55,5 +61,5 @@ export function usePlaySound(url: string): () => void {
     // Promise.resolveで包んでから扱う。自動再生ポリシーによる再生拒否等でrejectされても、
     // 効果音が鳴らないだけで他の操作には影響させない
     Promise.resolve(audio.play()).catch(() => {})
-  }, [getAudio])
+  }, [getAudio, enabled])
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import catchSuccessSoundUrl from './assets/sounds/success.mp3';
 import poiTearSoundUrl from './assets/sounds/poi-tear.mp3';
 import scoopFailSoundUrl from './assets/sounds/failure.mp3';
+import { loadSoundEnabled, saveSoundEnabled } from './audio/soundPreference';
 import { usePlaySound } from './audio/usePlaySound';
 import { BuildInfo } from './components/BuildInfo';
 import { CameraBackground } from './components/CameraBackground';
@@ -27,9 +28,17 @@ function App() {
   const [isTorn, setIsTorn] = useState(false);
   // 掬うジェスチャーそのものの効果音（issue #48）はPoi.tsx側で鳴らすため、
   // 捕獲の成否・ポイが破れた瞬間専用の効果音はここ（それらを知っているApp側）で鳴らす（issue #66, #68, #69）
-  const playCatchSuccessSound = usePlaySound(catchSuccessSoundUrl);
-  const playScoopFailSound = usePlaySound(scoopFailSoundUrl);
-  const playPoiTearSound = usePlaySound(poiTearSoundUrl);
+  // 効果音は既定でオフ。切り替えボタンでオンにでき、設定は次回も引き継ぐ（issue #155）
+  const [soundEnabled, setSoundEnabled] = useState(loadSoundEnabled);
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      saveSoundEnabled(!prev);
+      return !prev;
+    });
+  }, []);
+  const playCatchSuccessSound = usePlaySound(catchSuccessSoundUrl, soundEnabled);
+  const playScoopFailSound = usePlaySound(scoopFailSoundUrl, soundEnabled);
+  const playPoiTearSound = usePlaySound(poiTearSoundUrl, soundEnabled);
   // タイムは最初の掬うジェスチャーから計測を開始し、ポイが破れた時点で停止して
   // ランキングへ記録する（issue #89）
   const { elapsedMs, start: startTimer, stop: stopTimer, reset: resetTimer } = useElapsedTimer();
@@ -191,6 +200,15 @@ function App() {
                     {/* このページ（ゲーム画面URL）をQRコード・コピー可能なリンクとして
                         共有できるボタン（issue #144）。スマートフォンオンリーの利用環境で、
                         近くにいる家族・友人へQRコード読み取りで手軽に共有できるようにする */}
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary btn-sm"
+                      onClick={handleToggleSound}
+                      aria-pressed={soundEnabled}
+                      data-testid="sound-toggle-button"
+                    >
+                      {soundEnabled ? '音声: オン' : '音声: オフ'}
+                    </button>
                     <ShareButton className="btn btn-outline-secondary btn-sm" />
                     <button
                       type="button"
