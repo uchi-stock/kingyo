@@ -33,12 +33,12 @@ describe('rankingService', () => {
 
   it('上位10件を超える記録は切り捨てられ、repository側からも削除される', async () => {
     for (let i = 0; i < 12; i += 1) {
-      await service.addRankingEntry({ timeMs: i, catchCount: i })
+      await service.addRankingEntry({ timeMs: i * 1000, catchCount: i })
     }
     const entries = await service.getRanking()
     expect(entries).toHaveLength(10)
     // 上位10件は11, 10, 9, ..., 2（降順）のはず
-    expect(entries.map((entry) => entry.timeMs)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2])
+    expect(entries.map((entry) => entry.timeMs)).toEqual([11000, 10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000])
     // 切り捨てられた分はrepository側からも消えている（無制限に増え続けない）
     expect(await repository.list()).toHaveLength(10)
   })
@@ -60,6 +60,32 @@ describe('rankingService', () => {
     await expect(service.addRankingEntry({ timeMs: 100, catchCount: 'invalid' })).rejects.toMatchObject({
       name: 'ValidationError',
     })
+  })
+
+  it('露骨に不正な記録（timeMs 0でcatchCount 999999）は拒否される（issue #167）', async () => {
+    await expect(service.addRankingEntry({ timeMs: 0, catchCount: 999999 })).rejects.toMatchObject({
+      name: 'ValidationError',
+      statusCode: 400,
+    })
+    expect(await service.getRanking()).toEqual([])
+  })
+
+  it('catchCountが整数でない場合は拒否される', async () => {
+    await expect(service.addRankingEntry({ timeMs: 10000, catchCount: 1.5 })).rejects.toMatchObject({
+      name: 'ValidationError',
+    })
+  })
+
+  it('短すぎる時間に多すぎる捕獲数は拒否される', async () => {
+    await expect(service.addRankingEntry({ timeMs: 100, catchCount: 8 })).rejects.toMatchObject({
+      name: 'ValidationError',
+    })
+  })
+
+  it('通常の記録（1匹目が即時・ボーナスで8匹超え）は受け付けられる', async () => {
+    await service.addRankingEntry({ timeMs: 0, catchCount: 1 })
+    const entries = await service.addRankingEntry({ timeMs: 60000, catchCount: 12 })
+    expect(entries).toHaveLength(2)
   })
 
   it('getRankingの戻り値にidフィールドは含まれない（公開APIの形状を最小限にする）', async () => {

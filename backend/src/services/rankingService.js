@@ -19,6 +19,32 @@ function assertNonNegativeNumber(value, fieldName) {
   }
 }
 
+// 不正データ防止のための妥当性範囲（issue #167）。
+// ログインが無く誰でも投稿できるため、ゲームの物理的制約から導ける範囲外の
+// 記録（例: timeMs 0でcatchCount 999999）は拒否する。完全な捏造防止には
+// ならないが、露骨な汚染を防ぐ。
+// - catchCount上限: 初期の金魚は8匹で、ベストタイミングボーナス（issue #153）で
+//   増えるため上限は緩めに取る
+// - 最短間隔: 掬うジェスチャーには500msのクールダウンがあるため、2匹目以降は
+//   1匹あたり最低でもその程度の時間がかかる。マージンを見て300msで判定する
+//   （タイマーは最初の掬いで開始するため、1匹目は0msでもありうる）
+// - timeMs上限: 1日を超えるプレイ時間は想定しない
+const MAX_CATCH_COUNT = 100
+const MIN_MS_PER_ADDITIONAL_CATCH = 300
+const MAX_TIME_MS = 24 * 60 * 60 * 1000
+
+function assertPlausibleEntry({ timeMs, catchCount }) {
+  if (!Number.isInteger(catchCount) || catchCount > MAX_CATCH_COUNT) {
+    throw new ValidationError(`catchCountは${MAX_CATCH_COUNT}以下の整数である必要があります`)
+  }
+  if (timeMs > MAX_TIME_MS) {
+    throw new ValidationError('timeMsが大きすぎます')
+  }
+  if (catchCount > 1 && timeMs < (catchCount - 1) * MIN_MS_PER_ADDITIONAL_CATCH) {
+    throw new ValidationError('timeMsに対してcatchCountが多すぎます')
+  }
+}
+
 // repositoryのインターフェース（list/put/deleteById）にのみ依存し、AWS SDKを
 // 直接importしない。単体テストではtest/helpers/inMemoryRankingRepository.jsに
 // 差し替えて、実DynamoDBへ一切アクセスせずに検証する
@@ -32,6 +58,7 @@ export function createRankingService(repository) {
     async addRankingEntry({ timeMs, catchCount }) {
       assertNonNegativeNumber(timeMs, 'timeMs')
       assertNonNegativeNumber(catchCount, 'catchCount')
+      assertPlausibleEntry({ timeMs, catchCount })
 
       const entry = {
         id: randomUUID(),
