@@ -21,3 +21,9 @@
     animation: none;
   }
 }
+
+/* ノッチ・ホームインジケーターのある端末でUIが隠れないよう余白を確保する */
+body {
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+    env(safe-area-inset-left, 0);
+}
