@@ -23,6 +23,10 @@ export function createRankingRepository({ tableName, client = DynamoDBDocumentCl
           TableName: tableName,
           KeyConditionExpression: 'pk = :pk',
           ExpressionAttributeValues: { ':pk': PARTITION_KEY_VALUE },
+          // 投稿直後のトリム判定と返却ランキングに、直前のputが必ず反映される
+          // よう強整合性で読む（issue #169）。対象は固定パーティションの
+          // 最大でも十数件で、読み取りコストの増加は無視できる
+          ConsistentRead: true,
         }),
       )
       return (result.Items ?? []).map(fromItem)

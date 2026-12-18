@@ -88,6 +88,28 @@ describe('rankingService', () => {
     expect(entries).toHaveLength(2)
   })
 
+  it('並行投稿でも上位10件が消えず、最終的に上位10件だけが残る（issue #169）', async () => {
+    // 既存の上位10件（10000〜19000ms）の上に、さらに良い記録と悪い記録を
+    // 同時に投稿する。どの順序で処理されても、上位10件は
+    // 20000・21000と既存の上位8件（12000〜19000）になるはず
+    for (let i = 0; i < 10; i += 1) {
+      await service.addRankingEntry({ timeMs: 10000 + i * 1000, catchCount: 1 })
+    }
+    await Promise.all([
+      service.addRankingEntry({ timeMs: 20000, catchCount: 1 }),
+      service.addRankingEntry({ timeMs: 21000, catchCount: 1 }),
+      service.addRankingEntry({ timeMs: 1000, catchCount: 1 }),
+      service.addRankingEntry({ timeMs: 2000, catchCount: 1 }),
+    ])
+    const expected = [21000, 20000, 19000, 18000, 17000, 16000, 15000, 14000, 13000, 12000]
+    expect((await service.getRanking()).map((entry) => entry.timeMs)).toEqual(expected)
+    // 並行投稿の直後は上限を超えて残る場合があるが、次の投稿のトリムで
+    // repository側も上位10件だけになる
+    await service.addRankingEntry({ timeMs: 3000, catchCount: 1 })
+    expect(await repository.list()).toHaveLength(10)
+    expect((await service.getRanking()).map((entry) => entry.timeMs)).toEqual(expected)
+  })
+
   it('getRankingの戻り値にidフィールドは含まれない（公開APIの形状を最小限にする）', async () => {
     await service.addRankingEntry({ timeMs: 100, catchCount: 1 })
     const [entry] = await service.getRanking()

@@ -12,6 +12,8 @@ describe('rankingRepository', () => {
     const client = createFakeClient(async (command) => {
       expect(command.input.TableName).toBe('kingyo-ranking-test')
       expect(command.input.ExpressionAttributeValues[':pk']).toBe('RANKING')
+      // 投稿直後のputが反映されない結果整合性の読み取りを避ける（issue #169）
+      expect(command.input.ConsistentRead).toBe(true)
       return { Items: [{ pk: 'RANKING', sk: 'id-1', id: 'id-1', timeMs: 100, catchCount: 1, recordedAt: 'now' }] }
     })
     const repository = createRankingRepository({ tableName: 'kingyo-ranking-test', client })

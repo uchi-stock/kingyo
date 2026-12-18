@@ -76,7 +76,13 @@ export function createRankingService(repository) {
       await repository.put(entry)
 
       // 上位MAX_ENTRIES件のみを保持し、それ以外は削除する（無制限にレコードが
-      // 増え続けるのを防ぐ）
+      // 増え続けるのを防ぐ）。
+      // 並行投稿でも上位の記録を誤って消さない（issue #169）: 削除対象は
+      // このlist()で見えた記録だけに限られ、記録のtimeMsは不変で、記録は
+      // 増える一方のため、ある時点で上位MAX_ENTRIES件の外だった記録が
+      // 後から上位へ入ることはない。逆に、並行投稿で一時的に上限を超えて
+      // 残ることはあるが、次の投稿のトリムで解消し、表示はgetRanking側の
+      // sortAndTrimで常に上位MAX_ENTRIES件に限られる
       const all = await repository.list()
       const top = sortAndTrim(all)
       const topIds = new Set(top.map((item) => item.id))
