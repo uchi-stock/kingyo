@@ -1,3 +1,10 @@
+## [1.48.1](https://github.com/uchi-stock/kingyo/compare/v1.48.0...v1.48.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* タブ復帰時に金魚が壁まで飛ばないよう1フレームの経過時間に上限を設ける（[#210](https://github.com/uchi-stock/kingyo/issues/210)） ([#211](https://github.com/uchi-stock/kingyo/issues/211)) ([6454611](https://github.com/uchi-stock/kingyo/commit/6454611b53b5868d42fd021adae7e680478f0d8e))
+
 # [1.48.0](https://github.com/uchi-stock/kingyo/compare/v1.47.0...v1.48.0) (2026-12-18)
 
 
