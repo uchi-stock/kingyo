@@ -10,6 +10,10 @@ import {
 } from './goldfishSwim'
 
 const CATCH_ANIMATION_DURATION_MS = 450 // 捕獲後、拡大しながらフェードアウトする演出の表示時間
+// 1フレームで進める時間の上限（秒）。タブを切り替えて戻るとrequestAnimationFrameが
+// 止まっていた分だけdtが大きくなり、そのまま使うと金魚が一気に壁まで飛んで
+// 向きまで反転してしまうため、通常のフレーム間隔より十分大きい値で頭打ちにする
+const MAX_FRAME_DT_SECONDS = 0.1
 
 export interface GoldfishPose extends GoldfishState {
   id: number
@@ -85,7 +89,7 @@ export function useGoldfishSchool(count: number): UseGoldfishSchoolResult {
 
     const tick = () => {
       const now = performance.now()
-      const dtSeconds = (now - lastTime) / 1000
+      const dtSeconds = Math.min((now - lastTime) / 1000, MAX_FRAME_DT_SECONDS)
       const elapsedMs = now - startTime
       lastTime = now
 
