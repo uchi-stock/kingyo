@@ -1,3 +1,10 @@
+## [1.48.2](https://github.com/uchi-stock/kingyo/compare/v1.48.1...v1.48.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* ランキング応答のNaN・負数などの不正な記録を表示前に除外する（[#110](https://github.com/uchi-stock/kingyo/issues/110)） ([#213](https://github.com/uchi-stock/kingyo/issues/213)) ([98f3e45](https://github.com/uchi-stock/kingyo/commit/98f3e45fee9ae7dedbe08558cc8b80817c198250))
+
 ## [1.48.1](https://github.com/uchi-stock/kingyo/compare/v1.48.0...v1.48.1) (2026-12-19)
 
 
