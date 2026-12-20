@@ -1,3 +1,10 @@
+## [1.48.3](https://github.com/uchi-stock/kingyo/compare/v1.48.2...v1.48.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* ランキング投稿の本文に上限を設けbase64化された本文も受け付ける（[#215](https://github.com/uchi-stock/kingyo/issues/215)） ([#216](https://github.com/uchi-stock/kingyo/issues/216)) ([d1936e1](https://github.com/uchi-stock/kingyo/commit/d1936e1459ba9e52111f83df669eae32200d394c))
+
 ## [1.48.2](https://github.com/uchi-stock/kingyo/compare/v1.48.1...v1.48.2) (2026-12-20)
 
 
