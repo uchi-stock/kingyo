@@ -15,12 +15,17 @@ function apiUrl(path: string): string {
 }
 
 function isRankingEntry(value: unknown): value is RankingEntry {
+  if (typeof value !== 'object' || value === null) return false
+  const entry = value as RankingEntry
+  // 型だけ見るとNaN・Infinity・負の記録も通ってしまい、表示が「NaN:NaN.NaN」に
+  // なる。サーバー側の検証（非負・catchCountは整数）とそろえて弾く
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as RankingEntry).timeMs === 'number' &&
-    typeof (value as RankingEntry).catchCount === 'number' &&
-    typeof (value as RankingEntry).recordedAt === 'string'
+    Number.isFinite(entry.timeMs) &&
+    entry.timeMs >= 0 &&
+    Number.isInteger(entry.catchCount) &&
+    entry.catchCount >= 0 &&
+    typeof entry.recordedAt === 'string' &&
+    Number.isFinite(Date.parse(entry.recordedAt))
   )
 }
 
@@ -64,7 +69,7 @@ export async function addRankingEntry(timeMs: number, catchCount: number): Promi
 
 // 経過時間（ミリ秒）を"mm:ss.s"形式の文字列にする
 export function formatElapsedTime(ms: number): string {
-  const totalDeciseconds = Math.max(0, Math.floor(ms / 100))
+  const totalDeciseconds = Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 100)) : 0
   const minutes = Math.floor(totalDeciseconds / 600)
   const seconds = Math.floor((totalDeciseconds % 600) / 10)
   const deciseconds = totalDeciseconds % 10
