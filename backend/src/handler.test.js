@@ -64,4 +64,20 @@ describe('handler（API Gateway HTTP API payload format 2.0の変換層）', () 
     const response = await handler({})
     expect(response.statusCode).toBe(404)
   })
+
+  it('base64化された本文のPOSTも復号して受け付ける', async () => {
+    const encoded = Buffer.from(JSON.stringify({ timeMs: 23456, catchCount: 4 })).toString('base64')
+    const response = await handler({ ...event('POST', '/ranking', encoded), isBase64Encoded: true })
+    expect(response.statusCode).toBe(200)
+    expect(JSON.parse(response.body)).toContainEqual(
+      expect.objectContaining({ timeMs: 23456, catchCount: 4 }),
+    )
+  })
+
+  it('上限を超える本文は解析せず413を返す', async () => {
+    const huge = JSON.stringify({ timeMs: 1, catchCount: 1, padding: 'x'.repeat(4096) })
+    const response = await handler(event('POST', '/ranking', huge))
+    expect(response.statusCode).toBe(413)
+    expect(JSON.parse(response.body).message).toBeTruthy()
+  })
 })

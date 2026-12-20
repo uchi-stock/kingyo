@@ -2,6 +2,10 @@ import { createRankingRepository } from './repositories/rankingRepository.js'
 import { createRouter } from './router.js'
 import { createRankingService } from './services/rankingService.js'
 
+// ランキング投稿の本文は数十バイトのため、上限を大きく超える本文は
+// JSONとして解析する前に413で弾く（無制限に解析させない）
+export const MAX_BODY_BYTES = 2048
+
 // DynamoDBクライアント・repository・serviceの組み立てをここに閉じ込め、他はAWS SDKに
 // 依存させない（dev-standards docs/serverless-api-dynamodb-pattern.md）
 const repository = createRankingRepository({ tableName: process.env.RANKING_TABLE_NAME })
@@ -18,10 +22,25 @@ export async function handler(event) {
     return { statusCode: 204, headers: {}, body: '' }
   }
 
+  // API Gatewayが本文をbase64化して渡す場合（isBase64Encoded）があるため復号する。
+  // そのまま渡すとJSONとして読めず、正しい投稿まで400になってしまう
+  const rawBody = event.body ?? undefined
+  const body =
+    typeof rawBody === 'string' && event.isBase64Encoded
+      ? Buffer.from(rawBody, 'base64').toString('utf-8')
+      : rawBody
+  if (typeof body === 'string' && Buffer.byteLength(body) > MAX_BODY_BYTES) {
+    return {
+      statusCode: 413,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'リクエストボディが大きすぎます' }),
+    }
+  }
+
   const result = await router.handleRequest({
     method,
     path: event.requestContext?.http?.path,
-    body: event.body,
+    body,
   })
 
   return {
