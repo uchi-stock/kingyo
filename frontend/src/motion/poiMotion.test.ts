@@ -23,6 +23,11 @@ describe('orientationToAngleDeg', () => {
   it('可動域の下限を超える傾きは-45度にクランプされる', () => {
     expect(orientationToAngleDeg(-90)).toBe(-45)
   })
+
+  it('値がNaN・Infinityの場合は0度として扱う', () => {
+    expect(orientationToAngleDeg(Number.NaN)).toBe(0)
+    expect(orientationToAngleDeg(Number.POSITIVE_INFINITY)).toBe(0)
+  })
 })
 
 describe('stepPoiMotion', () => {
@@ -172,5 +177,24 @@ describe('removeGravity', () => {
 
     expect(finalAbsLinear).toBeLessThan(firstAbsLinear)
     expect(finalAbsLinear).toBeLessThan(0.1)
+  })
+})
+
+describe('有限でないセンサー値', () => {
+  it('加速度がNaNでも位置は有限のまま中心付近に留まる', () => {
+    const next = stepPoiMotion(CENTER_POI_MOTION_STATE, { x: Number.NaN, y: Number.POSITIVE_INFINITY }, 0.05)
+    expect(next).toEqual(CENTER_POI_MOTION_STATE)
+  })
+
+  it('位置が既にNaNになっていたら中心から再開する', () => {
+    const next = stepPoiMotion({ xPercent: Number.NaN, yPercent: Number.NaN }, { x: 0, y: 0 }, 0.05)
+    expect(next).toEqual(CENTER_POI_MOTION_STATE)
+  })
+
+  it('平滑化・重力除去にNaNが混ざっても有限の値を返す', () => {
+    expect(smoothAcceleration({ x: Number.NaN, y: 1 }, { x: Number.NaN, y: 0 }).x).toBe(0)
+    const result = removeGravity({ x: Number.NaN, y: 9.8 }, { x: Number.NaN, y: 0 })
+    expect(Number.isFinite(result.linear.x)).toBe(true)
+    expect(Number.isFinite(result.gravityEstimate.x)).toBe(true)
   })
 })

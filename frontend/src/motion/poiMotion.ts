@@ -12,12 +12,19 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
 }
 
+// センサー値が取得できない環境ではNaNやInfinityが来ることがある。そのまま
+// 平滑化・積分へ渡すと位置がNaNになり、中心への復元力でも戻れずポイが
+// 消えたままになるため、有限でない値は0（入力なし）として扱う
+function finiteOrZero(value: number): number {
+  return Number.isFinite(value) ? value : 0
+}
+
 const TILT_RANGE_DEG = 45
 
 // 端末の左右の傾き（gamma）をポイの回転角度に変換する。位置には使わない
 // （位置は端末のスライド操作＝加速度で操作する。issue #11）。
 export function orientationToAngleDeg(gamma: number | null): number {
-  return clamp(gamma ?? 0, -TILT_RANGE_DEG, TILT_RANGE_DEG)
+  return clamp(finiteOrZero(gamma ?? 0), -TILT_RANGE_DEG, TILT_RANGE_DEG)
 }
 
 export interface Acceleration2D {
@@ -36,12 +43,14 @@ export function removeGravity(
   raw: Acceleration2D,
   gravityEstimate: Acceleration2D,
 ): { linear: Acceleration2D; gravityEstimate: Acceleration2D } {
+  const rawX = finiteOrZero(raw.x)
+  const rawY = finiteOrZero(raw.y)
   const nextGravityEstimate: Acceleration2D = {
-    x: GRAVITY_TRACKING_ALPHA * gravityEstimate.x + (1 - GRAVITY_TRACKING_ALPHA) * raw.x,
-    y: GRAVITY_TRACKING_ALPHA * gravityEstimate.y + (1 - GRAVITY_TRACKING_ALPHA) * raw.y,
+    x: GRAVITY_TRACKING_ALPHA * finiteOrZero(gravityEstimate.x) + (1 - GRAVITY_TRACKING_ALPHA) * rawX,
+    y: GRAVITY_TRACKING_ALPHA * finiteOrZero(gravityEstimate.y) + (1 - GRAVITY_TRACKING_ALPHA) * rawY,
   }
   return {
-    linear: { x: raw.x - nextGravityEstimate.x, y: raw.y - nextGravityEstimate.y },
+    linear: { x: rawX - nextGravityEstimate.x, y: rawY - nextGravityEstimate.y },
     gravityEstimate: nextGravityEstimate,
   }
 }
@@ -65,8 +74,8 @@ const ACCEL_SMOOTHING_ALPHA = 0.6 // 加速度ノイズの平滑化に使うEMA�
 // 再発するため、代わりに入力（加速度）側をここで滑らかにする（issue #36）。
 export function smoothAcceleration(raw: Acceleration2D, previousSmoothed: Acceleration2D): Acceleration2D {
   return {
-    x: ACCEL_SMOOTHING_ALPHA * previousSmoothed.x + (1 - ACCEL_SMOOTHING_ALPHA) * raw.x,
-    y: ACCEL_SMOOTHING_ALPHA * previousSmoothed.y + (1 - ACCEL_SMOOTHING_ALPHA) * raw.y,
+    x: ACCEL_SMOOTHING_ALPHA * finiteOrZero(previousSmoothed.x) + (1 - ACCEL_SMOOTHING_ALPHA) * finiteOrZero(raw.x),
+    y: ACCEL_SMOOTHING_ALPHA * finiteOrZero(previousSmoothed.y) + (1 - ACCEL_SMOOTHING_ALPHA) * finiteOrZero(raw.y),
   }
 }
 
@@ -96,17 +105,20 @@ export function stepPoiMotion(
   acceleration: Acceleration2D,
   dtSecondsRaw: number,
 ): PoiMotionState {
-  const dtSeconds = clamp(dtSecondsRaw, 0, MAX_DT_SECONDS)
+  const dtSeconds = clamp(finiteOrZero(dtSecondsRaw), 0, MAX_DT_SECONDS)
   if (dtSeconds === 0) {
     return state
   }
 
-  const accelerationX = applyDeadzone(acceleration.x)
-  const accelerationY = applyDeadzone(acceleration.y)
+  const accelerationX = applyDeadzone(finiteOrZero(acceleration.x))
+  const accelerationY = applyDeadzone(finiteOrZero(acceleration.y))
 
   const recenterDecay = Math.pow(RECENTER_DECAY_PER_SEC, dtSeconds)
-  const recenteredXPercent = 50 + (state.xPercent - 50) * recenterDecay
-  const recenteredYPercent = 50 + (state.yPercent - 50) * recenterDecay
+  // 既に位置が有限でなくなっていたら中心から再開する（NaNのまま固定しない）
+  const stateXPercent = Number.isFinite(state.xPercent) ? state.xPercent : 50
+  const stateYPercent = Number.isFinite(state.yPercent) ? state.yPercent : 50
+  const recenteredXPercent = 50 + (stateXPercent - 50) * recenterDecay
+  const recenteredYPercent = 50 + (stateYPercent - 50) * recenterDecay
 
   const nextXPercent = clamp(recenteredXPercent + accelerationX * RATE_SENSITIVITY * dtSeconds, 0, 100)
   const nextYPercent = clamp(recenteredYPercent + accelerationY * RATE_SENSITIVITY * dtSeconds, 0, 100)
