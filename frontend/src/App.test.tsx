@@ -93,8 +93,6 @@ async function catchAllGoldfish(pond: HTMLElement, nowRef: { current: number }) 
 // （issue #73）、実際のゲームロジックによる再生かどうかはコンストラクタ呼び出しの有無ではなく、
 // アンロック分の1回を超えてplay()が呼ばれたかどうかで判定する
 function mockAudioPlayCounts(): Map<string, number> {
-  // 効果音は既定でオフのため（issue #155）、再生を検証するテストではオンにしておく
-  window.localStorage.setItem('kingyo:sound-enabled', 'true');
   const playCountsBySrc = new Map<string, number>();
   const AudioMock = vi.fn().mockImplementation(function AudioMock(src?: string) {
     const resolvedSrc = src ?? '';
@@ -111,6 +109,11 @@ function mockAudioPlayCounts(): Map<string, number> {
   });
   vi.stubGlobal('Audio', AudioMock);
   return playCountsBySrc;
+}
+
+// 効果音は起動直後は常にオフのため（issue #155）、再生を検証するテストではボタンでオンにする
+function enableSound() {
+  fireEvent.click(screen.getByTestId('sound-toggle-button'));
 }
 
 function playCountFor(playCountsBySrc: Map<string, number>, srcFragment: string): number {
@@ -167,7 +170,9 @@ describe('App', () => {
     window.localStorage.clear();
   });
 
-  it('音声は既定でオフで、ボタンで切り替えると設定が保存される（issue #155）', () => {
+  it('音声は起動直後は常にオフで、ボタンで切り替えられる。前回オンでも次回はオフ（issue #155）', () => {
+    // 以前のバージョンが保存した「オン」が残っていても、起動直後はオフになる
+    window.localStorage.setItem('kingyo:sound-enabled', 'true');
     render(<App />);
     const button = screen.getByTestId('sound-toggle-button');
     expect(button).toHaveTextContent('音声: オフ');
@@ -176,11 +181,9 @@ describe('App', () => {
     fireEvent.click(button);
     expect(button).toHaveTextContent('音声: オン');
     expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(window.localStorage.getItem('kingyo:sound-enabled')).toBe('true');
 
     fireEvent.click(button);
     expect(button).toHaveTextContent('音声: オフ');
-    expect(window.localStorage.getItem('kingyo:sound-enabled')).toBe('false');
   });
 
   it('renders without crashing', () => {
@@ -494,6 +497,7 @@ describe('App', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     render(<App />);
+    enableSound();
     const pond = screen.getByTestId('pond');
     const marker = screen.getByTestId('poi-marker');
     expect(marker.tagName).toBe('DIV');
@@ -538,6 +542,7 @@ describe('App', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     render(<App />);
+    enableSound();
 
     const { xPercent, yPercent } = goldfishInitialPosition(0);
     const pond = screen.getByTestId('pond');
@@ -565,6 +570,7 @@ describe('App', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     render(<App />);
+    enableSound();
     const pond = screen.getByTestId('pond');
     // どの金魚の初期位置からも十分離れた中央付近にポイを置く
     fireEvent.pointerDown(pond, { clientX: 100, clientY: 50 });
@@ -589,6 +595,7 @@ describe('App', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     render(<App />);
+    enableSound();
     const pond = screen.getByTestId('pond');
 
     // 1匹目の金魚（id=0）の真上（距離0、従来は「中心での捕獲」として破れ音が
