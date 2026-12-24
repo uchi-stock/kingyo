@@ -1,3 +1,10 @@
+## [1.48.4](https://github.com/uchi-stock/kingyo/compare/v1.48.3...v1.48.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* 傾きが±180度の境界をまたいだときに掬いとして誤検出してポイが破れないようにする（[#218](https://github.com/uchi-stock/kingyo/issues/218)） ([#219](https://github.com/uchi-stock/kingyo/issues/219)) ([adcaefc](https://github.com/uchi-stock/kingyo/commit/adcaefcab4ede6a0bbecb3543d1aaca131c4806f))
+
 ## [1.48.3](https://github.com/uchi-stock/kingyo/compare/v1.48.2...v1.48.3) (2026-12-20)
 
 
