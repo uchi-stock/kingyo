@@ -430,9 +430,9 @@ describe('App', () => {
 
     now += 50;
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
-    // 50ms経過でbetaが300度変化 = 6000度/秒（勢いの閾値600度/秒を超える「勢いのよい」掬い）
+    // 50ms経過でbetaが60度変化 = 1200度/秒（勢いの閾値600度/秒を超える「勢いのよい」掬い）
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     await waitFor(() => {
       expect(screen.getByTestId('poi-marker').getAttribute('src')).toContain('poi-torn');
@@ -504,9 +504,9 @@ describe('App', () => {
 
     now += 50;
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
-    // 50ms経過でbetaが300度変化 = 6000度/秒（勢いの閾値600度/秒を超える「勢いのよい」掬い）
+    // 50ms経過でbetaが60度変化 = 1200度/秒（勢いの閾値600度/秒を超える「勢いのよい」掬い）
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     // 位置的には捕獲できるはずだが、勢いがよすぎるためポイが破れて失敗として扱われる
     await waitFor(() => {
@@ -661,7 +661,7 @@ describe('App', () => {
     fireEvent.pointerDown(pond, pointerAt(fish0.xPercent, fish0.yPercent));
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     await waitFor(() => {
       expect(screen.getByTestId('poi-marker').tagName).toBe('IMG');
@@ -706,7 +706,7 @@ describe('App', () => {
     now += 50;
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     await waitFor(() => {
       expect(screen.getByTestId('game-over-message')).toBeInTheDocument();
@@ -737,7 +737,7 @@ describe('App', () => {
     now += 50;
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     await waitFor(() => {
       expect(screen.getByTestId('retry-button')).toBeInTheDocument();
@@ -768,7 +768,7 @@ describe('App', () => {
     now += 50;
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }));
     now += 50;
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }));
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }));
 
     await waitFor(() => {
       expect(screen.getByTestId('game-over-message')).toBeInTheDocument();
