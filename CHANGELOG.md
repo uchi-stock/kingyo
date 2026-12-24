@@ -1,3 +1,10 @@
+# [1.49.0](https://github.com/uchi-stock/kingyo/compare/v1.48.5...v1.49.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** イシューの自動着手（claude-auto-pickup）を導入する ([#225](https://github.com/uchi-stock/kingyo/issues/225)) ([d6a8776](https://github.com/uchi-stock/kingyo/commit/d6a877676b5aa0cb043ccd7d0b90235f71882c88))
+
 ## [1.48.5](https://github.com/uchi-stock/kingyo/compare/v1.48.4...v1.48.5) (2026-12-24)
 
 
