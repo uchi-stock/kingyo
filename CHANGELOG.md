@@ -1,3 +1,10 @@
+## [1.48.5](https://github.com/uchi-stock/kingyo/compare/v1.48.4...v1.48.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* センサー値がNaN・Infinityでもポイの位置と角度が壊れたままにならないようにする ([#222](https://github.com/uchi-stock/kingyo/issues/222)) ([abb8cb2](https://github.com/uchi-stock/kingyo/commit/abb8cb214558bb6c707f5dedb2e13515636022f8)), closes [#221](https://github.com/uchi-stock/kingyo/issues/221)
+
 ## [1.48.4](https://github.com/uchi-stock/kingyo/compare/v1.48.3...v1.48.4) (2026-12-24)
 
 
