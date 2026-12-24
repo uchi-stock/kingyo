@@ -1,0 +1,30 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 7ad660b..ccd1d22 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -5,6 +5,12 @@ on:
+   push:
+     branches: [main]
+ 
++# dependency-risk-summary（PRコメント・riskラベル）とmerge jobに必要
++permissions:
++  contents: write
++  issues: write
++  pull-requests: write
++
+ jobs:
+   ci:
+     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.251.0
+@@ -18,5 +24,12 @@ jobs:
+       # （dev-standards docs参照。未取得のままbuildするとsymlinkの参照先が存在せず
+       # ENOENTで失敗する）
+       enable_standards_check: true
++      # 依存更新の適用リスク判定を出し、High（破壊的依存更新等）は自動マージせず手動確認を残す
++      enable_dependency_risk_summary: true
++      enable_dependency_risk_gating: true
++      # 自動マージは本人・claude[bot]・Renovate・github-actionsに限る（dev-standards#1870・#2180）。
++      # workflow・インフラ/IAM・認証/認可（v2.251.3以降の既定、#2193）・CSP・DB移行・`risk: high`は
++      # 作成者によらず警告・Job Summary・PRコメントを残して正常終了し、手動確認になる
++      auto_merge_allowed_authors: "bamiyanapp,claude[bot],renovate[bot],github-actions[bot]"
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
