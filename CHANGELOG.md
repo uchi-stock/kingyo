@@ -1,3 +1,10 @@
+# [1.50.0](https://github.com/uchi-stock/kingyo/compare/v1.49.0...v1.50.0) (2026-12-24)
+
+
+### Features
+
+* 音声を起動直後は常にオフにする（設定の引き継ぎをやめる） ([#227](https://github.com/uchi-stock/kingyo/issues/227)) ([3a71b01](https://github.com/uchi-stock/kingyo/commit/3a71b0195f30c3d71f960f3dd7221451b42f9b93)), closes [#155](https://github.com/uchi-stock/kingyo/issues/155)
+
 # [1.49.0](https://github.com/uchi-stock/kingyo/compare/v1.48.5...v1.49.0) (2026-12-24)
 
 
