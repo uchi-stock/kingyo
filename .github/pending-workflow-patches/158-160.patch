@@ -1,0 +1,41 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 7ad660b..1f9bf22 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -18,5 +18,7 @@ jobs:
+       # （dev-standards docs参照。未取得のままbuildするとsymlinkの参照先が存在せず
+       # ENOENTで失敗する）
+       enable_standards_check: true
++      enable_text_lint: true
++      text_lint_paths: "README.md,CLAUDE.md,docs/**/*.md"
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+diff --git a/.github/workflows/codeql.yml b/.github/workflows/codeql.yml
+new file mode 100644
+index 0000000..10e56d9
+--- /dev/null
++++ b/.github/workflows/codeql.yml
+@@ -0,0 +1,23 @@
++name: CodeQL
++
++# 静的解析（データフロー解析によるセキュリティ脆弱性の検知）。開発共通の reusable-codeql.yml を呼び出す（kingyo#158）。
++# schedule は、コード変更が無い期間も、クエリセットの更新を検知するため。必須チェックにするかは、ブランチ保護の設定側
++on:
++  push:
++    branches:
++      - main
++  pull_request:
++  schedule:
++    - cron: "41 18 * * 0"
++
++jobs:
++  codeql:
++    name: "CodeQL"
++    # 呼び出し先のジョブが、解析結果（SARIF）をSecurityタブへ上げるために必要。省略すると、アップロードに失敗する
++    permissions:
++      security-events: write
++      actions: read
++      contents: read
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.251.0
++    with:
++      languages: '["javascript-typescript"]'
