@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
 
+# dependency-risk-summary（PRコメント・riskラベル）とmerge jobに必要。
+# 他の参照側（shock-lab・bird-finder）と同じ明示にする
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
 jobs:
   ci:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.251.0
@@ -18,5 +25,9 @@ jobs:
       # （dev-standards docs参照。未取得のままbuildするとsymlinkの参照先が存在せず
       # ENOENTで失敗する）
       enable_standards_check: true
+      # 依存更新の適用リスク判定をPRコメントへ出し、high（major更新等）は
+      # 自動マージせず手動確認を残す（自動マージ方針、issue #197）
+      enable_dependency_risk_summary: true
+      enable_dependency_risk_gating: true
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
