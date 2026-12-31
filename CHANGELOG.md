@@ -1,3 +1,52 @@
+# [1.50.0](https://github.com/uchi-stock/kingyo/compare/v1.49.0...v1.50.0) (2026-12-24)
+
+
+### Features
+
+* 音声を起動直後は常にオフにする（設定の引き継ぎをやめる） ([#227](https://github.com/uchi-stock/kingyo/issues/227)) ([3a71b01](https://github.com/uchi-stock/kingyo/commit/3a71b0195f30c3d71f960f3dd7221451b42f9b93)), closes [#155](https://github.com/uchi-stock/kingyo/issues/155)
+
+# [1.49.0](https://github.com/uchi-stock/kingyo/compare/v1.48.5...v1.49.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** イシューの自動着手（claude-auto-pickup）を導入する ([#225](https://github.com/uchi-stock/kingyo/issues/225)) ([d6a8776](https://github.com/uchi-stock/kingyo/commit/d6a877676b5aa0cb043ccd7d0b90235f71882c88))
+
+## [1.48.5](https://github.com/uchi-stock/kingyo/compare/v1.48.4...v1.48.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* センサー値がNaN・Infinityでもポイの位置と角度が壊れたままにならないようにする ([#222](https://github.com/uchi-stock/kingyo/issues/222)) ([abb8cb2](https://github.com/uchi-stock/kingyo/commit/abb8cb214558bb6c707f5dedb2e13515636022f8)), closes [#221](https://github.com/uchi-stock/kingyo/issues/221)
+
+## [1.48.4](https://github.com/uchi-stock/kingyo/compare/v1.48.3...v1.48.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* 傾きが±180度の境界をまたいだときに掬いとして誤検出してポイが破れないようにする（[#218](https://github.com/uchi-stock/kingyo/issues/218)） ([#219](https://github.com/uchi-stock/kingyo/issues/219)) ([adcaefc](https://github.com/uchi-stock/kingyo/commit/adcaefcab4ede6a0bbecb3543d1aaca131c4806f))
+
+## [1.48.3](https://github.com/uchi-stock/kingyo/compare/v1.48.2...v1.48.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* ランキング投稿の本文に上限を設けbase64化された本文も受け付ける（[#215](https://github.com/uchi-stock/kingyo/issues/215)） ([#216](https://github.com/uchi-stock/kingyo/issues/216)) ([d1936e1](https://github.com/uchi-stock/kingyo/commit/d1936e1459ba9e52111f83df669eae32200d394c))
+
+## [1.48.2](https://github.com/uchi-stock/kingyo/compare/v1.48.1...v1.48.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* ランキング応答のNaN・負数などの不正な記録を表示前に除外する（[#110](https://github.com/uchi-stock/kingyo/issues/110)） ([#213](https://github.com/uchi-stock/kingyo/issues/213)) ([98f3e45](https://github.com/uchi-stock/kingyo/commit/98f3e45fee9ae7dedbe08558cc8b80817c198250))
+
+## [1.48.1](https://github.com/uchi-stock/kingyo/compare/v1.48.0...v1.48.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* タブ復帰時に金魚が壁まで飛ばないよう1フレームの経過時間に上限を設ける（[#210](https://github.com/uchi-stock/kingyo/issues/210)） ([#211](https://github.com/uchi-stock/kingyo/issues/211)) ([6454611](https://github.com/uchi-stock/kingyo/commit/6454611b53b5868d42fd021adae7e680478f0d8e))
+
 # [1.48.0](https://github.com/uchi-stock/kingyo/compare/v1.47.0...v1.48.0) (2026-12-18)
 
 

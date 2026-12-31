@@ -1,0 +1,12 @@
+name: Claude Repick
+on:
+  schedule:
+    - cron: "17 0-12 * * *"
+  workflow_dispatch:
+permissions:
+  issues: read
+jobs:
+  repick:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.251.0
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

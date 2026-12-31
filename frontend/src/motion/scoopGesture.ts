@@ -12,8 +12,16 @@ const ROTATION_SUPPRESSION_HOLD_MS = 300 // 回転が収まった後も、セン
 // 傾き（beta等）の角速度を計算する。極小dtで角速度が異常に増幅されるのを防ぐため、
 // dtには下限を設ける。
 export function computeAngularVelocityDegPerSec(currentDeg: number, previousDeg: number, dtSecondsRaw: number): number {
+  if (!Number.isFinite(currentDeg) || !Number.isFinite(previousDeg) || !Number.isFinite(dtSecondsRaw)) {
+    return 0
+  }
   const dtSeconds = Math.max(dtSecondsRaw, MIN_DT_SECONDS)
-  return (currentDeg - previousDeg) / dtSeconds
+  // betaは-180〜180度で表されるため、境界をまたぐと見かけの変化量が
+  // ±360度近くになる（例: -179度→179度は実際は-2度の変化）。
+  // そのまま割ると、わずかな傾きが勢いのよい掬いとして誤検出され、
+  // ポイが破れてしまう。変化量を-180〜180度の範囲へ丸めてから割る
+  const deltaDeg = ((currentDeg - previousDeg + 540) % 360) - 180
+  return deltaDeg / dtSeconds
 }
 
 // 掬う動作の勢い。優しく掬えば'gentle'（位置に応じて成否判定）、勢いよく掬えば

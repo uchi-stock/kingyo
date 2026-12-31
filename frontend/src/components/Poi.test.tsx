@@ -257,9 +257,9 @@ describe('Poi', () => {
 
     now += 50
     fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }))
-    // 50ms経過でbetaが300度変化 = 6000度/秒（勢いの閾値600度/秒を超える）
+    // 50ms経過でbetaが60度変化 = 1200度/秒（勢いの閾値600度/秒を超える）
     now += 50
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 300 }))
+    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 60 }))
 
     await waitFor(() => {
       expect(onScoop).toHaveBeenCalledTimes(1)

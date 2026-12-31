@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useGoldfishSchool } from './useGoldfishSchool'
 
 describe('useGoldfishSchool', () => {
@@ -29,6 +29,39 @@ describe('useGoldfishSchool', () => {
       })
 
       expect(result.current.goldfish).toHaveLength(beforeCount)
+    })
+  })
+
+  describe('フレーム間隔の上限', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    it('タブを切り替えて戻っても、金魚が一気に壁まで飛ばない', () => {
+      let now = 1000
+      vi.spyOn(performance, 'now').mockImplementation(() => now)
+      let frameCallback: FrameRequestCallback | null = null
+      vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        frameCallback = callback
+        return 1
+      })
+      vi.stubGlobal('cancelAnimationFrame', () => {})
+
+      const { result, unmount } = renderHook(() => useGoldfishSchool(4))
+      // 通常の1フレーム（16ms）進める
+      now += 16
+      act(() => frameCallback?.(now))
+      const before = result.current.goldfish[0]
+      // バックグラウンドに60秒置いて戻った想定。dtをそのまま使うと
+      // 速度3%/秒×60秒で壁（余白10%）まで飛んでしまう
+      now += 60_000
+      act(() => frameCallback?.(now))
+      const after = result.current.goldfish[0]
+      const moved = Math.hypot(after.xPercent - before.xPercent, after.yPercent - before.yPercent)
+      // 上限0.1秒ぶん（速度3%/秒で最大0.3%）しか進まない
+      expect(moved).toBeLessThan(1)
+      unmount()
     })
   })
 })

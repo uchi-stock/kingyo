@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import catchSuccessSoundUrl from './assets/sounds/success.mp3';
 import poiTearSoundUrl from './assets/sounds/poi-tear.mp3';
 import scoopFailSoundUrl from './assets/sounds/failure.mp3';
-import { loadSoundEnabled, saveSoundEnabled } from './audio/soundPreference';
 import { usePlaySound } from './audio/usePlaySound';
 import { BuildInfo } from './components/BuildInfo';
 import { CameraBackground } from './components/CameraBackground';
@@ -28,13 +27,10 @@ function App() {
   const [isTorn, setIsTorn] = useState(false);
   // 掬うジェスチャーそのものの効果音（issue #48）はPoi.tsx側で鳴らすため、
   // 捕獲の成否・ポイが破れた瞬間専用の効果音はここ（それらを知っているApp側）で鳴らす（issue #66, #68, #69）
-  // 効果音は既定でオフ。切り替えボタンでオンにでき、設定は次回も引き継ぐ（issue #155）
-  const [soundEnabled, setSoundEnabled] = useState(loadSoundEnabled);
+  // 効果音は起動直後は常にオフ。切り替えボタンでオンにでき、設定は次回へ引き継がない（issue #155）
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => {
-      saveSoundEnabled(!prev);
-      return !prev;
-    });
+    setSoundEnabled((prev) => !prev);
   }, []);
   const playCatchSuccessSound = usePlaySound(catchSuccessSoundUrl, soundEnabled);
   const playScoopFailSound = usePlaySound(scoopFailSoundUrl, soundEnabled);

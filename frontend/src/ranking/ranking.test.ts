@@ -48,6 +48,21 @@ describe('loadRanking', () => {
     expect(await loadRanking()).toEqual([{ timeMs: 100, catchCount: 2, recordedAt: '2026-01-01T00:00:00.000Z' }])
   })
 
+  it('NaN・負数・小数匹数・不正な日時の記録は除外する', async () => {
+    mockFetch(() =>
+      jsonResponse([
+        { timeMs: Number.NaN, catchCount: 1, recordedAt: '2026-01-01T00:00:00.000Z' },
+        { timeMs: -1, catchCount: 1, recordedAt: '2026-01-01T00:00:00.000Z' },
+        { timeMs: 100, catchCount: 1.5, recordedAt: '2026-01-01T00:00:00.000Z' },
+        { timeMs: 100, catchCount: 1, recordedAt: 'not-a-date' },
+        { timeMs: 100, catchCount: 1, recordedAt: '2026-01-01T00:00:00.000Z' },
+      ]),
+    )
+    expect(await loadRanking()).toEqual([
+      { timeMs: 100, catchCount: 1, recordedAt: '2026-01-01T00:00:00.000Z' },
+    ])
+  })
+
   it('レスポンスがエラー（okでない）場合は空配列を返す', async () => {
     mockFetch(() => jsonResponse([], { ok: false }))
     expect(await loadRanking()).toEqual([])
@@ -108,5 +123,10 @@ describe('formatElapsedTime', () => {
 
   it('負の値でも例外を投げず00:00.0扱いになる', () => {
     expect(formatElapsedTime(-100)).toBe('00:00.0')
+  })
+
+  it('NaN・InfinityでもNaN表示にならず00:00.0扱いになる', () => {
+    expect(formatElapsedTime(Number.NaN)).toBe('00:00.0')
+    expect(formatElapsedTime(Number.POSITIVE_INFINITY)).toBe('00:00.0')
   })
 })

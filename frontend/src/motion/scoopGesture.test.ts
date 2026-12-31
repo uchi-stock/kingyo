@@ -13,6 +13,18 @@ describe('computeAngularVelocityDegPerSec', () => {
     expect(computeAngularVelocityDegPerSec(10, 0, 5)).toBeCloseTo(2, 5)
   })
 
+  it('betaが±180度の境界をまたいでも、見かけの大きな変化として扱わない', () => {
+    // -179度→179度は実際は-2度の変化。0.05秒では-40度/秒で、掬いにはならない
+    expect(computeAngularVelocityDegPerSec(179, -179, 0.05)).toBeCloseTo(-40, 5)
+    // 179度→-179度は実際は+2度の変化（+40度/秒）
+    expect(computeAngularVelocityDegPerSec(-179, 179, 0.05)).toBeCloseTo(40, 5)
+  })
+
+  it('角度やdtが有限でない場合は0を返す（NaNの角速度で誤検出しない）', () => {
+    expect(computeAngularVelocityDegPerSec(Number.NaN, 0, 0.05)).toBe(0)
+    expect(computeAngularVelocityDegPerSec(10, 0, Number.NaN)).toBe(0)
+  })
+
   it('極端に短いdt（0除算に近い状況）でも、下限でクランプされ角速度がInfinityやNaNにならない', () => {
     const result = computeAngularVelocityDegPerSec(1, 0, 0.0000001)
     expect(Number.isFinite(result)).toBe(true)
