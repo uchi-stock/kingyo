@@ -1,3 +1,11 @@
+# [1.52.0](https://github.com/uchi-stock/kingyo/compare/v1.51.1...v1.52.0) (2026-12-31)
+
+
+### Features
+
+* **ci:** デプロイの認証をOIDCに対応させる ([06e05e5](https://github.com/uchi-stock/kingyo/commit/06e05e54bfdcf1b6bf5e5da6f8b9b90d62c9e26f))
+* **infra:** GitHub ActionsがOIDCで引き受けるデプロイ用ロールを定義する（[#172](https://github.com/uchi-stock/kingyo/issues/172)） ([743c94b](https://github.com/uchi-stock/kingyo/commit/743c94b73e2021b77995b7a30835deb055f54899))
+
 ## [1.51.1](https://github.com/uchi-stock/kingyo/compare/v1.51.0...v1.51.1) (2026-12-31)
 
 
