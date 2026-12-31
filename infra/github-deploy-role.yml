@@ -1,0 +1,162 @@
+# GitHub Actions（cd.ymlのdeploy job）が、OIDCで引き受けるデプロイ用のIAMロール（issue #172）。
+# 背景・落とし穴は、dev-standards docs/aws-oidc-deploy-pattern.md を参照する。
+#
+# .github/workflows/setup-aws-oidc.yml（手動起動）が、CloudFormationスタック
+# `kingyo-github-deploy` としてデプロイする。OIDCプロバイダーは、AWSアカウントに1つしか
+# 作れず、他のプロダクトと共有するため、このテンプレートには含めない（workflowが、無いときだけ作る）。
+#
+# 権限は、infra/serverless.yml と backend/serverless.yml のデプロイに要る範囲に絞っている。
+# 新しい種類のAWSリソースを足すときは、ここへの追記と、上記workflowの再実行が、先に要る。
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Deploy role for GitHub Actions OIDC (uchi-stock/kingyo)
+
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: kingyo-github-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              # mainブランチの実行だけが、引き受けられる（PRのブランチからは、引き受けられない）
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:uchi-stock/kingyo:ref:refs/heads/main
+      ManagedPolicyArns:
+        - !Ref DeployPolicy
+
+  DeployPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Permissions to deploy kingyo-hosting and kingyo-ranking-api
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Stacks
+            Effect: Allow
+            Action: cloudformation:*
+            Resource:
+              - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/kingyo-hosting-prod/*"
+              - !Sub "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/kingyo-ranking-api-prod/*"
+          # リソースを限定できない読み取り系のAction
+          - Sid: StackTemplates
+            Effect: Allow
+            Action:
+              - cloudformation:ValidateTemplate
+              - cloudformation:ListExports
+            Resource: "*"
+          # 配信用のバケットと、Serverless Frameworkのデプロイ用バケット
+          - Sid: Buckets
+            Effect: Allow
+            Action: s3:*
+            Resource:
+              - !Sub "arn:${AWS::Partition}:s3:::kingyo-hosting-prod-*"
+              - !Sub "arn:${AWS::Partition}:s3:::kingyo-ranking-api-prod-*"
+          # CloudFrontは、リソース名で限定できない。他のプロダクトの配信を消せないよう、削除は含めない
+          - Sid: Cdn
+            Effect: Allow
+            Action:
+              - cloudfront:CreateDistribution
+              - cloudfront:GetDistribution
+              - cloudfront:GetDistributionConfig
+              - cloudfront:UpdateDistribution
+              - cloudfront:CreateInvalidation
+              - cloudfront:GetInvalidation
+              - cloudfront:CreateOriginAccessControl
+              - cloudfront:GetOriginAccessControl
+              - cloudfront:GetOriginAccessControlConfig
+              - cloudfront:UpdateOriginAccessControl
+              - cloudfront:ListTagsForResource
+              - cloudfront:TagResource
+              - cloudfront:UntagResource
+            Resource: "*"
+          - Sid: Functions
+            Effect: Allow
+            Action: lambda:*
+            Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:kingyo-ranking-api-prod-*"
+          - Sid: FunctionLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DeleteRetentionPolicy
+              - logs:ListTagsForResource
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:DescribeSubscriptionFilters
+            Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/kingyo-ranking-api-prod-*"
+          - Sid: FunctionLogsList
+            Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*"
+          # API Gatewayも、名前で限定できない
+          - Sid: HttpApi
+            Effect: Allow
+            Action:
+              - apigateway:GET
+              - apigateway:POST
+              - apigateway:PUT
+              - apigateway:PATCH
+            Resource:
+              - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis"
+              - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*"
+              - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*"
+          # API本体（/apis/{id}）は消せず、配下のルート・統合等だけを消せる
+          - Sid: HttpApiChildrenDelete
+            Effect: Allow
+            Action: apigateway:DELETE
+            Resource:
+              - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/apis/*/*"
+              - !Sub "arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*"
+          # テーブルの定義だけを扱う。記録の読み書きと、テーブルの削除は含めない
+          - Sid: RankingTable
+            Effect: Allow
+            Action:
+              - dynamodb:CreateTable
+              - dynamodb:UpdateTable
+              - dynamodb:DescribeTable
+              - dynamodb:DescribeContinuousBackups
+              - dynamodb:UpdateContinuousBackups
+              - dynamodb:DescribeTimeToLive
+              - dynamodb:UpdateTimeToLive
+              - dynamodb:DescribeContributorInsights
+              - dynamodb:DescribeKinesisStreamingDestination
+              - dynamodb:GetResourcePolicy
+              - dynamodb:ListTagsOfResource
+              - dynamodb:TagResource
+              - dynamodb:UntagResource
+            Resource: !Sub "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/kingyo-ranking-api-prod-*"
+          # Serverless Frameworkが作る、Lambdaの実行ロール
+          - Sid: FunctionRole
+            Effect: Allow
+            Action:
+              - iam:CreateRole
+              - iam:DeleteRole
+              - iam:GetRole
+              - iam:UpdateRole
+              - iam:UpdateAssumeRolePolicy
+              - iam:GetRolePolicy
+              - iam:PutRolePolicy
+              - iam:DeleteRolePolicy
+              - iam:ListRolePolicies
+              - iam:ListAttachedRolePolicies
+              - iam:TagRole
+              - iam:UntagRole
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/kingyo-ranking-api-prod-*"
+          - Sid: PassFunctionRole
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/kingyo-ranking-api-prod-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: lambda.amazonaws.com
+
+Outputs:
+  RoleArn:
+    Value: !GetAtt DeployRole.Arn

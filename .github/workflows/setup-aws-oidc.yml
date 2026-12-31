@@ -1,0 +1,86 @@
+name: Setup AWS OIDC
+
+# cd.ymlのデプロイをOIDCにするための、AWS側の準備（issue #172）。手動で起動する。
+# OIDCプロバイダー（アカウントに無いときだけ）と、デプロイ用のロール（infra/github-deploy-role.yml）を
+# 作り、そのロールを実際に引き受けられることまで確かめる。ロールのARNは、Job Summaryに出す。
+# ロールはまだ無いため、この準備だけは、既存の長期アクセスキーで認証する。何度実行してもよい。
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: setup-aws-oidc
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    # ロールの信頼ポリシーが、mainブランチの実行だけを許可するため
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_DEFAULT_REGION: ap-northeast-1
+      ROLE_STACK_NAME: kingyo-github-deploy
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # プロバイダーは、AWSアカウントに1つしか作れず、他のプロダクトと共有する。既存のものは変更しない
+      - name: Create OIDC provider if missing
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          PROVIDERS=$(aws iam list-open-id-connect-providers --query "OpenIDConnectProviderList[].Arn" --output text)
+          if grep -q "oidc-provider/token.actions.githubusercontent.com" <<<"$PROVIDERS"; then
+            echo "OIDCプロバイダーは、作成済みです"
+          else
+            aws iam create-open-id-connect-provider \
+              --url https://token.actions.githubusercontent.com \
+              --client-id-list sts.amazonaws.com
+          fi
+
+      - name: Deploy role stack
+        id: role
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$ROLE_STACK_NAME" \
+            --template-file infra/github-deploy-role.yml \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset
+          ROLE_ARN=$(aws cloudformation describe-stacks --stack-name "$ROLE_STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text)
+          echo "arn=$ROLE_ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Assume role via OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
+          role-to-assume: ${{ steps.role.outputs.arn }}
+          aws-region: ap-northeast-1
+
+      - name: Verify role can read deployed stacks
+        run: |
+          for STACK in kingyo-hosting-prod kingyo-ranking-api-prod; do
+            aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].StackStatus" --output text
+          done
+
+      - name: Publish role ARN to job summary
+        env:
+          ROLE_ARN: ${{ steps.role.outputs.arn }}
+        run: |
+          {
+            echo "### OIDCの準備が完了しました"
+            echo ""
+            echo "リポジトリの Settings → Secrets and variables → Actions → Variables に、次の変数を登録すると、次回のデプロイからOIDCになります。"
+            echo ""
+            echo "- 名前: \`AWS_DEPLOY_ROLE_ARN\`"
+            echo "- 値: \`$ROLE_ARN\`"
+          } >> "$GITHUB_STEP_SUMMARY"
