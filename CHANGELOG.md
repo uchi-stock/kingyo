@@ -1,3 +1,10 @@
+# [1.51.0](https://github.com/uchi-stock/kingyo/compare/v1.50.0...v1.51.0) (2026-12-31)
+
+
+### Features
+
+* index.htmlへ説明文を追加しPWA向けリンクの実在をテストで固定する（[#97](https://github.com/uchi-stock/kingyo/issues/97)） ([#206](https://github.com/uchi-stock/kingyo/issues/206)) ([3637efb](https://github.com/uchi-stock/kingyo/commit/3637efb27cc9cbf89e2d2085774bd5931a6b5df4))
+
 # [1.50.0](https://github.com/uchi-stock/kingyo/compare/v1.49.0...v1.50.0) (2026-12-24)
 
 
