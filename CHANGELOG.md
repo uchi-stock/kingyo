@@ -1,3 +1,10 @@
+## [1.51.1](https://github.com/uchi-stock/kingyo/compare/v1.51.0...v1.51.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ci:** 依存リスク判定・gatingとpermissionsを有効化する ([#239](https://github.com/uchi-stock/kingyo/issues/239)) ([a44d1cc](https://github.com/uchi-stock/kingyo/commit/a44d1ccd9fcfb681dbdd3fb8eedfdaa7281c7940)), closes [#197](https://github.com/uchi-stock/kingyo/issues/197)
+
 # [1.51.0](https://github.com/uchi-stock/kingyo/compare/v1.50.0...v1.51.0) (2026-12-31)
 
 
