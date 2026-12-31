@@ -20,6 +20,12 @@ jobs:
     needs: cd
     if: success() && needs.cd.outputs.new_release_published == 'true'
     runs-on: ubuntu-latest
+    # AWSの認証は、リポジトリ変数AWS_DEPLOY_ROLE_ARN（IAMロールのARN）があればOIDC、
+    # 無ければ従来の長期アクセスキーで行う（issue #172）。ロールは、setup-aws-oidc.ymlで作る。
+    # OIDCでのデプロイの成功を確認したら、長期アクセスキーの分岐を削除する
+    permissions:
+      contents: read
+      id-token: write
     env:
       AWS_DEFAULT_REGION: ap-northeast-1
       # infra/serverless.ymlのservice名・provider.stageから決まるCloudFormationスタック名
@@ -50,8 +56,10 @@ jobs:
           working-directory: infra
           node-version: "22"
           deploy-command: npx osls deploy
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+          aws-access-key-id: ${{ vars.AWS_DEPLOY_ROLE_ARN == '' && secrets.AWS_ACCESS_KEY_ID || '' }}
+          aws-secret-access-key: ${{ vars.AWS_DEPLOY_ROLE_ARN == '' && secrets.AWS_SECRET_ACCESS_KEY || '' }}
 
       # ランキングAPI（Lambda + API Gateway + DynamoDB、issue #110, #112）をデプロイする。
       # backendはnpm workspacesの一部（issue #111）のため、依存インストールはリポジトリ
@@ -63,14 +71,29 @@ jobs:
           node-version: "22"
           workspaces: true
           deploy-command: npx osls deploy
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+          aws-access-key-id: ${{ vars.AWS_DEPLOY_ROLE_ARN == '' && secrets.AWS_ACCESS_KEY_ID || '' }}
+          aws-secret-access-key: ${{ vars.AWS_DEPLOY_ROLE_ARN == '' && secrets.AWS_SECRET_ACCESS_KEY || '' }}
+
+      # 以降のstepは、awsコマンドを直接使う。認証情報を、jobの環境変数へ設定する
+      - name: Configure AWS credentials (OIDC)
+        if: vars.AWS_DEPLOY_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+
+      - name: Configure AWS credentials (access key)
+        if: vars.AWS_DEPLOY_ROLE_ARN == ''
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-northeast-1
 
       - name: Resolve ranking API endpoint
         id: ranking_api
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           API_ENDPOINT=$(aws cloudformation describe-stacks --stack-name "$RANKING_API_STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" --output text)
           echo "api_endpoint=$API_ENDPOINT" >> "$GITHUB_OUTPUT"
@@ -87,9 +110,6 @@ jobs:
 
       - name: Resolve stack outputs
         id: stack
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           BUCKET_NAME=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)
           DISTRIBUTION_ID=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='DistributionId'].OutputValue" --output text)
@@ -99,17 +119,11 @@ jobs:
           echo "distribution_domain=$DISTRIBUTION_DOMAIN" >> "$GITHUB_OUTPUT"
 
       - name: Sync build artifacts to S3
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           aws s3 sync frontend/dist/ "s3://${{ steps.stack.outputs.bucket_name }}/" --delete --cache-control "no-cache" --exclude "assets/*"
           aws s3 sync frontend/dist/assets/ "s3://${{ steps.stack.outputs.bucket_name }}/assets/" --cache-control "public, max-age=31536000, immutable"
 
       - name: Invalidate CloudFront cache
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: aws cloudfront create-invalidation --distribution-id "${{ steps.stack.outputs.distribution_id }}" --paths "/*"
 
       - name: Publish endpoint to job summary
