@@ -21,6 +21,10 @@
       "target": "frontend/src/components/UpdateNotifier.jsx"
     },
     {
+      "source": "shared/pwa/updateVersionCheck.js",
+      "target": "frontend/src/components/updateVersionCheck.js"
+    },
+    {
       "source": "shared/sfx/success.mp3",
       "target": "frontend/src/assets/sounds/success.mp3"
     },
