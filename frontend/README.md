@@ -16,7 +16,7 @@ npm run dev --workspace frontend
 
 ```sh
 npm run dev      # 開発サーバー
-npm run lint     # ESLint
+npm run lint     # ESLint + stylelint
 npm test         # vitest
 npm run build    # 型検査 + ビルド
 npm run preview  # ビルド結果のローカル確認

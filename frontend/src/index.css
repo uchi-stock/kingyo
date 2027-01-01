@@ -1,4 +1,4 @@
-@import "./bootstrap-theme.css";
+@import url("./bootstrap-theme.css");
 
 /* 起動時（オープニング）、画面全体をフェードインで表示する（issue #138）。
    Appコンポーネントのマウント時に一度だけ適用するクラスのため、再生は初回表示時のみになる */
@@ -10,6 +10,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
