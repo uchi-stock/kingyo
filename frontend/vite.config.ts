@@ -1,7 +1,7 @@
-/// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // アプリ全体のバージョンはリポジトリルートのpackage.json（semantic-releaseが更新する）を参照する。
@@ -20,8 +20,19 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD_TIME__: JSON.stringify(process.env.APP_BUILD_TIME ?? new Date().toISOString()),
   },
+  build: {
+    // E2Eのカバレッジを、ソースファイル単位で集計するために必要（issue #170）
+    sourcemap: true,
+  },
+  preview: {
+    // E2E（playwright.config.js）で、ビルド成果物からローカルのランキングAPIへ中継する。
+    // vite previewだけの設定で、本番の配信（S3 + CloudFront）には影響しない
+    proxy: { '/ranking': 'http://localhost:8787' },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    // e2e/配下はPlaywrightが実行するため、vitestの対象から外す
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 })
