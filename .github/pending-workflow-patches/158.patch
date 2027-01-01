@@ -1,18 +1,6 @@
-diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 7ad660b..1f9bf22 100644
---- a/.github/workflows/ci.yml
-+++ b/.github/workflows/ci.yml
-@@ -18,5 +18,7 @@ jobs:
-       # （dev-standards docs参照。未取得のままbuildするとsymlinkの参照先が存在せず
-       # ENOENTで失敗する）
-       enable_standards_check: true
-+      enable_text_lint: true
-+      text_lint_paths: "README.md,CLAUDE.md,docs/**/*.md"
-     secrets:
-       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
 diff --git a/.github/workflows/codeql.yml b/.github/workflows/codeql.yml
 new file mode 100644
-index 0000000..10e56d9
+index 0000000..95de7ea
 --- /dev/null
 +++ b/.github/workflows/codeql.yml
 @@ -0,0 +1,23 @@
@@ -36,6 +24,6 @@ index 0000000..10e56d9
 +      security-events: write
 +      actions: read
 +      contents: read
-+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.251.0
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.312.2
 +    with:
 +      languages: '["javascript-typescript"]'
