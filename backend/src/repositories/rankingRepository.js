@@ -18,18 +18,25 @@ function fromItem({ id, timeMs, catchCount, recordedAt }) {
 export function createRankingRepository({ tableName, client = DynamoDBDocumentClient.from(new DynamoDBClient({})) }) {
   return {
     async list() {
-      const result = await client.send(
-        new QueryCommand({
-          TableName: tableName,
-          KeyConditionExpression: 'pk = :pk',
-          ExpressionAttributeValues: { ':pk': PARTITION_KEY_VALUE },
-          // 投稿直後のトリム判定と返却ランキングに、直前のputが必ず反映される
-          // よう強整合性で読む（issue #169）。対象は固定パーティションの
-          // 最大でも十数件で、読み取りコストの増加は無視できる
-          ConsistentRead: true,
-        }),
-      )
-      return (result.Items ?? []).map(fromItem)
+      const items = []
+      let lastKey
+      // クリーンアップまでの間は記録が増えるため、1回のQueryの上限（1MB）を
+      // 超えても全件を読む。欠けると上位の判定を誤る（issue #169）
+      do {
+        const result = await client.send(
+          new QueryCommand({
+            TableName: tableName,
+            KeyConditionExpression: 'pk = :pk',
+            ExpressionAttributeValues: { ':pk': PARTITION_KEY_VALUE },
+            // 返却するランキングに、直前のputが必ず反映されるよう強整合性で読む（issue #169）
+            ConsistentRead: true,
+            ExclusiveStartKey: lastKey,
+          }),
+        )
+        items.push(...(result.Items ?? []))
+        lastKey = result.LastEvaluatedKey
+      } while (lastKey)
+      return items.map(fromItem)
     },
     async put(entry) {
       await client.send(new PutCommand({ TableName: tableName, Item: toItem(entry) }))

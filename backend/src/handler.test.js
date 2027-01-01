@@ -19,7 +19,7 @@ vi.mock('./repositories/rankingRepository.js', () => ({
   },
 }))
 
-const { handler } = await import('./handler.js')
+const { handler, cleanupHandler } = await import('./handler.js')
 
 const event = (method, path, body) => ({
   requestContext: { http: { method, path } },
@@ -79,5 +79,18 @@ describe('handler（API Gateway HTTP API payload format 2.0の変換層）', () 
     const response = await handler(event('POST', '/ranking', huge))
     expect(response.statusCode).toBe(413)
     expect(JSON.parse(response.body).message).toBeTruthy()
+  })
+
+  it('定期実行のクリーンアップは、増えた記録を上位10件まで削除する（issue #169）', async () => {
+    for (let i = 0; i < 21; i += 1) {
+      await handler(event('POST', '/ranking', JSON.stringify({ timeMs: 30000 + i, catchCount: 1 })))
+    }
+
+    const { deletedCount } = await cleanupHandler()
+
+    expect(deletedCount).toBeGreaterThanOrEqual(11)
+    expect(await cleanupHandler()).toEqual({ deletedCount: 0 })
+    const get = await handler(event('GET', '/ranking'))
+    expect(JSON.parse(get.body)).toHaveLength(10)
   })
 })

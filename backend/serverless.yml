@@ -35,6 +35,12 @@ functions:
       - httpApi:
           method: ANY
           path: /{proxy+}
+  # 上位10件以外の記録の削除は、投稿の処理と分けて定期実行する（issue #169）
+  cleanup:
+    handler: src/handler.cleanupHandler
+    timeout: 60
+    events:
+      - schedule: rate(1 day)
 
 resources:
   Resources:

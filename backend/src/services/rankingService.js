@@ -5,6 +5,9 @@ import { ValidationError } from '../lib/errors.js'
 // と同じ値・同じ並び替え規則（記録時間の降順）をサーバー側へ移した
 const MAX_ENTRIES = 10
 
+// 保存件数がこの値を超えたら、クリーンアップで上位MAX_ENTRIES件以外を削除する
+const CLEANUP_THRESHOLD = 20
+
 function sortAndTrim(entries) {
   return [...entries].sort((a, b) => b.timeMs - a.timeMs).slice(0, MAX_ENTRIES)
 }
@@ -75,20 +78,23 @@ export function createRankingService(repository) {
       }
       await repository.put(entry)
 
-      // 上位MAX_ENTRIES件のみを保持し、それ以外は削除する（無制限にレコードが
-      // 増え続けるのを防ぐ）。
-      // 並行投稿でも上位の記録を誤って消さない（issue #169）: 削除対象は
-      // このlist()で見えた記録だけに限られ、記録のtimeMsは不変で、記録は
-      // 増える一方のため、ある時点で上位MAX_ENTRIES件の外だった記録が
-      // 後から上位へ入ることはない。逆に、並行投稿で一時的に上限を超えて
-      // 残ることはあるが、次の投稿のトリムで解消し、表示はgetRanking側の
-      // sortAndTrimで常に上位MAX_ENTRIES件に限られる
-      const all = await repository.list()
-      const top = sortAndTrim(all)
-      const topIds = new Set(top.map((item) => item.id))
-      await Promise.all(all.filter((item) => !topIds.has(item.id)).map((item) => repository.deleteById(item.id)))
+      // 投稿の処理では削除しない（issue #169）。並行投稿が互いの記録に影響しないように
+      // するため。削除はcleanupRankingへ分離し、表示はここでの絞り込みで上位に限る
+      return sortAndTrim(await repository.list()).map(toPublicEntry)
+    },
 
-      return top.map(toPublicEntry)
+    // 記録が無制限に増えないようにする削除。戻り値は削除した件数。
+    // 削除するのは、list()で見えた記録のうち上位の外だけ。記録のtimeMsは不変で、
+    // 後の投稿で順位が上がることは無いため、実行中に投稿があっても上位の記録は消えない
+    async cleanupRanking() {
+      const all = await repository.list()
+      if (all.length <= CLEANUP_THRESHOLD) {
+        return 0
+      }
+      const topIds = new Set(sortAndTrim(all).map((item) => item.id))
+      const excess = all.filter((item) => !topIds.has(item.id))
+      await Promise.all(excess.map((item) => repository.deleteById(item.id)))
+      return excess.length
     },
   }
 }

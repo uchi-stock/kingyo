@@ -79,6 +79,20 @@ Resources:
             Effect: Allow
             Action: lambda:*
             Resource: !Sub "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:kingyo-ranking-api-prod-*"
+          # 定期実行（backend/serverless.ymlのschedule）のEventBridgeルール（issue #169）
+          - Sid: ScheduleRules
+            Effect: Allow
+            Action:
+              - events:DescribeRule
+              - events:PutRule
+              - events:DeleteRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTargetsByRule
+              - events:ListTagsForResource
+              - events:TagResource
+              - events:UntagResource
+            Resource: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/kingyo-ranking-api-prod-*"
           - Sid: FunctionLogs
             Effect: Allow
             Action:

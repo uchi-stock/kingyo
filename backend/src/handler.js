@@ -49,3 +49,10 @@ export async function handler(event) {
     body: JSON.stringify(result.body),
   }
 }
+
+// 定期実行（serverless.ymlのschedule）の入口。投稿の処理から分離した削除を行う（issue #169）
+export async function cleanupHandler() {
+  const deletedCount = await rankingService.cleanupRanking()
+  console.log(`ランキングのクリーンアップ: ${deletedCount}件を削除`)
+  return { deletedCount }
+}

@@ -23,6 +23,22 @@ describe('rankingRepository', () => {
     expect(entries).toEqual([{ id: 'id-1', timeMs: 100, catchCount: 1, recordedAt: 'now' }])
   })
 
+  it('listは結果が複数ページに分かれる場合、最後まで読んで全件を返す（issue #169）', async () => {
+    const lastKey = { pk: 'RANKING', sk: 'id-1' }
+    const client = createFakeClient(async (command) =>
+      command.input.ExclusiveStartKey
+        ? { Items: [{ id: 'id-2', timeMs: 200, catchCount: 2, recordedAt: 'later' }] }
+        : { Items: [{ id: 'id-1', timeMs: 100, catchCount: 1, recordedAt: 'now' }], LastEvaluatedKey: lastKey },
+    )
+    const repository = createRankingRepository({ tableName: 'kingyo-ranking-test', client })
+
+    const entries = await repository.list()
+
+    expect(entries.map((entry) => entry.id)).toEqual(['id-1', 'id-2'])
+    expect(client.send).toHaveBeenCalledTimes(2)
+    expect(client.send.mock.calls[1][0].input.ExclusiveStartKey).toEqual(lastKey)
+  })
+
   it('listはItemsが無い場合、空配列を返す', async () => {
     const client = createFakeClient(async () => ({}))
     const repository = createRankingRepository({ tableName: 'kingyo-ranking-test', client })

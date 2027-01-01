@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createInMemoryRankingRepository } from '../../test/helpers/inMemoryRankingRepository.js'
 import { createRankingService } from './rankingService.js'
 
@@ -31,16 +31,22 @@ describe('rankingService', () => {
     expect(entries.map((entry) => entry.timeMs)).toEqual([3000, 2000, 1000])
   })
 
-  it('上位10件を超える記録は切り捨てられ、repository側からも削除される', async () => {
-    for (let i = 0; i < 12; i += 1) {
-      await service.addRankingEntry({ timeMs: i * 1000, catchCount: i })
+  // 記録時間が1000, 2000, ... の記録をcount件投稿する
+  async function addEntries(count) {
+    for (let i = 1; i <= count; i += 1) {
+      await service.addRankingEntry({ timeMs: i * 1000, catchCount: 1 })
     }
-    const entries = await service.getRanking()
-    expect(entries).toHaveLength(10)
-    // 上位10件は11, 10, 9, ..., 2（降順）のはず
-    expect(entries.map((entry) => entry.timeMs)).toEqual([11000, 10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000])
-    // 切り捨てられた分はrepository側からも消えている（無制限に増え続けない）
-    expect(await repository.list()).toHaveLength(10)
+  }
+
+  const timesOf = (entries) => entries.map((entry) => entry.timeMs)
+
+  it('10件を超えて投稿しても書き込み時には削除せず、表示は上位10件に絞る（issue #169）', async () => {
+    const deleteById = vi.spyOn(repository, 'deleteById')
+    await addEntries(12)
+    const expected = [12000, 11000, 10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000]
+    expect(timesOf(await service.getRanking())).toEqual(expected)
+    expect(await repository.list()).toHaveLength(12)
+    expect(deleteById).not.toHaveBeenCalled()
   })
 
   it('timeMsが数値でない場合はバリデーションエラーになる', async () => {
@@ -88,26 +94,47 @@ describe('rankingService', () => {
     expect(entries).toHaveLength(2)
   })
 
-  it('並行投稿でも上位10件が消えず、最終的に上位10件だけが残る（issue #169）', async () => {
-    // 既存の上位10件（10000〜19000ms）の上に、さらに良い記録と悪い記録を
-    // 同時に投稿する。どの順序で処理されても、上位10件は
-    // 20000・21000と既存の上位8件（12000〜19000）になるはず
-    for (let i = 0; i < 10; i += 1) {
-      await service.addRankingEntry({ timeMs: 10000 + i * 1000, catchCount: 1 })
-    }
-    await Promise.all([
-      service.addRankingEntry({ timeMs: 20000, catchCount: 1 }),
-      service.addRankingEntry({ timeMs: 21000, catchCount: 1 }),
-      service.addRankingEntry({ timeMs: 1000, catchCount: 1 }),
-      service.addRankingEntry({ timeMs: 2000, catchCount: 1 }),
+  it('並行投稿では1件も削除されず、表示は上位10件になる（issue #169）', async () => {
+    await addEntries(10)
+    const deleteById = vi.spyOn(repository, 'deleteById')
+    await Promise.all(
+      [20000, 21000, 500, 600].map((timeMs) => service.addRankingEntry({ timeMs, catchCount: 1 })),
+    )
+    expect(timesOf(await service.getRanking())).toEqual([
+      21000, 20000, 10000, 9000, 8000, 7000, 6000, 5000, 4000, 3000,
     ])
-    const expected = [21000, 20000, 19000, 18000, 17000, 16000, 15000, 14000, 13000, 12000]
-    expect((await service.getRanking()).map((entry) => entry.timeMs)).toEqual(expected)
-    // 並行投稿の直後は上限を超えて残る場合があるが、次の投稿のトリムで
-    // repository側も上位10件だけになる
-    await service.addRankingEntry({ timeMs: 3000, catchCount: 1 })
-    expect(await repository.list()).toHaveLength(10)
-    expect((await service.getRanking()).map((entry) => entry.timeMs)).toEqual(expected)
+    expect(await repository.list()).toHaveLength(14)
+    expect(deleteById).not.toHaveBeenCalled()
+  })
+
+  it('件数が20件以下なら、クリーンアップは何も削除しない', async () => {
+    await addEntries(20)
+    expect(await service.cleanupRanking()).toBe(0)
+    expect(await repository.list()).toHaveLength(20)
+  })
+
+  it('件数が20件を超えたら、クリーンアップは上位10件だけを残す', async () => {
+    await addEntries(21)
+    expect(await service.cleanupRanking()).toBe(11)
+    expect(timesOf(await repository.list()).sort((a, b) => a - b)).toEqual([
+      12000, 13000, 14000, 15000, 16000, 17000, 18000, 19000, 20000, 21000,
+    ])
+  })
+
+  it('クリーンアップの読み取り後に投稿された記録は削除されない（issue #169）', async () => {
+    await addEntries(21)
+    // クリーンアップがlist()した直後、削除する前に、別の投稿が割り込む
+    const racingRepository = {
+      ...repository,
+      async list() {
+        const snapshot = await repository.list()
+        await service.addRankingEntry({ timeMs: 99000, catchCount: 1 })
+        return snapshot
+      },
+    }
+    await createRankingService(racingRepository).cleanupRanking()
+    expect(timesOf(await service.getRanking())[0]).toBe(99000)
+    expect(await repository.list()).toHaveLength(11)
   })
 
   it('getRankingの戻り値にidフィールドは含まれない（公開APIの形状を最小限にする）', async () => {
