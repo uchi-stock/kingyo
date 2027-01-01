@@ -27,8 +27,8 @@ npm run dev --workspace frontend
 
 ## ステータス
 
-ポイ操作（`frontend/src/components/Poi.tsx`）と、カメラ映像を用いた金魚の表示
-（`frontend/src/components/CameraBackground.tsx`、`GoldfishSchool.tsx`）を実装済み。
+ポイ操作と、カメラ映像を用いた金魚の表示を実装済み。
+実装は`frontend/src/components/`の`Poi.tsx`・`CameraBackground.tsx`・`GoldfishSchool.tsx`にある。
 金魚とポイの当たり判定（`frontend/src/goldfish/catchGoldfish.ts`）も実装済みで、
 掬えた場合は効果音と振動で知らせる。効果音は既定でオフで、画面の切り替えボタンで
 オンにでき、設定は端末内に保存される。

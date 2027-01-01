@@ -7,7 +7,7 @@ index 1a367c2..dc7afd8 100644
        # ENOENTで失敗する）
        enable_standards_check: true
 +      enable_text_lint: true
-+      text_lint_paths: "README.md,CLAUDE.md,docs/**/*.md"
++      text_lint_paths: "README.md,CLAUDE.md,SECURITY.md,frontend/README.md,docs/**/*.md"
        # 依存更新の適用リスク判定をPRコメントへ出し、high（major更新等）は
        # 自動マージせず手動確認を残す（自動マージ方針、issue #197）
        enable_dependency_risk_summary: true

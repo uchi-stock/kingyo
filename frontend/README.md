@@ -31,5 +31,4 @@ npm run preview  # ビルド結果のローカル確認
 - `src/audio/`: 効果音の再生とオン・オフ設定の保存
 - `src/haptics/`: 掬えたときの振動
 - `src/ranking/`: ランキングの取得・投稿と経過時間の計測
-- `public/`: PWAマニフェストと、Service Workerのプロダクト固有設定
-  （`sw-config.js`。Service Worker本体はdev-standards共有物のsymlink）
+- `public/`: PWAマニフェストと、Service Workerのプロダクト固有設定（`sw-config.js`）。Service Worker本体はdev-standards共有物のsymlink
