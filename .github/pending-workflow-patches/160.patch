@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1a367c2..dc7afd8 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -25,6 +25,8 @@ jobs:
+       # （dev-standards docs参照。未取得のままbuildするとsymlinkの参照先が存在せず
+       # ENOENTで失敗する）
+       enable_standards_check: true
++      enable_text_lint: true
++      text_lint_paths: "README.md,CLAUDE.md,docs/**/*.md"
+       # 依存更新の適用リスク判定をPRコメントへ出し、high（major更新等）は
+       # 自動マージせず手動確認を残す（自動マージ方針、issue #197）
+       enable_dependency_risk_summary: true
