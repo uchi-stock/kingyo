@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Poi } from './Poi'
 
 function mockPointerBounds() {
@@ -292,32 +292,48 @@ describe('Poi', () => {
     vi.restoreAllMocks()
   })
 
-  it('センサー操作時、掬うジェスチャーの捕獲位置はポイの位置を反映する', async () => {
-    mockPointerBounds()
-    mockPondSize(200, 100)
-    const onScoop = vi.fn()
+  it('センサー操作時、掬うジェスチャーの捕獲位置はポイの位置を反映する', () => {
+    // requestAnimationFrame・performance.nowを確定したティック数で進められるよう固定する。
+    // 実時間のまま動かすと、掬うジェスチャー検出までの間に位置操作用の加速度入力が
+    // 抑制され（issue #42）、その間も中心への復元力（recenter decay）だけが働き続けるため、
+    // 実行環境のタイミング次第でポイの位置が中心まで戻ってしまうことがあった（issue #269）
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    try {
+      mockPointerBounds()
+      mockPondSize(200, 100)
+      const onScoop = vi.fn()
 
-    render(<Poi onScoop={onScoop} />)
+      render(<Poi onScoop={onScoop} />)
 
-    // スマホを右へ動かし、ポイを右方向へ移動させる
-    const marker = screen.getByTestId('poi-marker')
-    fireEvent(window, new DeviceMotionEvent('devicemotion', { acceleration: { x: 10, y: 0, z: 0 } }))
-    await waitFor(() => {
+      // スマホを右へ動かし、ポイを右方向へ移動させる
+      const marker = screen.getByTestId('poi-marker')
+      act(() => {
+        fireEvent(window, new DeviceMotionEvent('devicemotion', { acceleration: { x: 10, y: 0, z: 0 } }))
+        // 1フレーム分だけ進める。位置操作用の加速度入力が抑制される前に、確実に
+        // 中心から動いた状態を作る
+        vi.advanceTimersByTime(16)
+      })
       expect(marker.style.transform).not.toContain('translate(0px, 0px)')
-    })
 
-    // 掬うジェスチャーをトリガーする
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }))
-    fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 90 }))
+      // 掬うジェスチャーをトリガーする。角速度の計算にdt>0が必要なため、
+      // 2つのイベントの間でも時間を進める
+      act(() => {
+        fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 0 }))
+        vi.advanceTimersByTime(16)
+        fireEvent(window, new DeviceOrientationEvent('deviceorientation', { beta: 90 }))
+        // 掬うジェスチャー検出に伴うuseEffectの反映分だけ進める
+        vi.advanceTimersByTime(16)
+      })
 
-    await waitFor(() => {
       expect(onScoop).toHaveBeenCalledTimes(1)
-    })
 
-    // pond（left:0, width:200px）の中心をvwへ換算した値。ポイが右へ動いた分、
-    // 捕獲位置のxVwもこれより右側へずれるはず
-    const pondCenterXVw = (100 / window.innerWidth) * 100
-    expect(onScoop.mock.calls[0][0].xVw).toBeGreaterThan(pondCenterXVw)
+      // pond（left:0, width:200px）の中心をvwへ換算した値。ポイが右へ動いた分、
+      // 捕獲位置のxVwもこれより右側へずれるはず
+      const pondCenterXVw = (100 / window.innerWidth) * 100
+      expect(onScoop.mock.calls[0][0].xVw).toBeGreaterThan(pondCenterXVw)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('フォールバック操作時、ポインタ操作でポイの位置が更新される', () => {
