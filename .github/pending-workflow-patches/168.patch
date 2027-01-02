@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -29,5 +29,11 @@ jobs:
+       # 自動マージせず手動確認を残す（自動マージ方針、issue #197）
+       enable_dependency_risk_summary: true
+       enable_dependency_risk_gating: true
++      # テストカバレッジ80%以上・コード重複率5%以下を、開発共通標準の目標値として
++      # ゲートする（issue #168）。coverage_thresholdはfrontend・backendの両方に効く。
++      # 重複検知は既定で無効のため、enable_duplication_checkも指定する
++      coverage_threshold: 80
++      enable_duplication_check: true
++      duplication_threshold: 5
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

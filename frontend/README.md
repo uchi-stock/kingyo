@@ -20,7 +20,20 @@ npm run lint     # ESLint + stylelint
 npm test         # vitest
 npm run build    # 型検査 + ビルド
 npm run preview  # ビルド結果のローカル確認
+npm run test:e2e # Playwright（先にnpm run buildが必要）
 ```
+
+## E2Eテスト
+
+`e2e/`のPlaywrightテストは、ビルド結果を実ブラウザで動かす。
+操作は、センサーが使えない環境向けのフォールバック操作（なぞる・タップ）を使う。
+センサー操作の検証は、vitestが担う。
+
+ランキングAPIは、テスト用のローカルサーバー（`backend/test/e2e/startServer.js`）を使う。
+routerとserviceは本番と同じで、保存先だけがメモリである。本番のランキングは変わらない。
+ポート4173と8787を使う。
+
+初回は、ブラウザを`npx playwright install chromium`で取得する。
 
 ## ディレクトリ構成
 
@@ -31,4 +44,6 @@ npm run preview  # ビルド結果のローカル確認
 - `src/audio/`: 効果音の再生とオン・オフ設定の保存
 - `src/haptics/`: 掬えたときの振動
 - `src/ranking/`: ランキングの取得・投稿と経過時間の計測
-- `public/`: PWAマニフェストと、Service Workerのプロダクト固有設定（`sw-config.js`）。Service Worker本体はdev-standards共有物のsymlink
+- `e2e/`: PlaywrightのE2Eテスト（共通部品はdev-standards共有物のsymlink）
+- `public/`: PWAマニフェストと、Service Workerのプロダクト固有設定
+  （`sw-config.js`。Service Worker本体はdev-standards共有物のsymlink）

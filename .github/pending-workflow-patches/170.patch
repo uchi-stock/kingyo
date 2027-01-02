@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 0fcfb45..ce5916c 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -29,5 +29,8 @@ jobs:
+       # 自動マージせず手動確認を残す（自動マージ方針、issue #197）
+       enable_dependency_risk_summary: true
+       enable_dependency_risk_gating: true
++      # PlaywrightのE2E（frontendのtest:e2e）を実行し、カバレッジとスクリーンショットを
++      # Job Summary・PRコメントへ出す（issue #170）
++      enable_e2e_test: true
+     secrets:
+       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
