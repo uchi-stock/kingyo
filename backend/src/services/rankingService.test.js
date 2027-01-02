@@ -88,6 +88,23 @@ describe('rankingService', () => {
     expect(entries).toHaveLength(2)
   })
 
+  it.each([
+    ['捕獲数が上限ちょうど', { timeMs: 99 * 300, catchCount: 100 }],
+    ['最短間隔ちょうど', { timeMs: 7 * 300, catchCount: 8 }],
+    ['記録時間が上限ちょうど', { timeMs: 24 * 60 * 60 * 1000, catchCount: 1 }],
+  ])('妥当性範囲の境界内は受け付ける: %s（issue #167）', async (_label, input) => {
+    expect(await service.addRankingEntry(input)).toHaveLength(1)
+  })
+
+  it.each([
+    ['捕獲数が上限超え', { timeMs: 100 * 300, catchCount: 101 }],
+    ['最短間隔を1ms下回る', { timeMs: 7 * 300 - 1, catchCount: 8 }],
+    ['記録時間が上限超え', { timeMs: 24 * 60 * 60 * 1000 + 1, catchCount: 1 }],
+  ])('妥当性範囲の境界外は拒否し、記録しない: %s（issue #167）', async (_label, input) => {
+    await expect(service.addRankingEntry(input)).rejects.toMatchObject({ name: 'ValidationError' })
+    expect(await service.getRanking()).toEqual([])
+  })
+
   it('並行投稿でも上位10件が消えず、最終的に上位10件だけが残る（issue #169）', async () => {
     // 既存の上位10件（10000〜19000ms）の上に、さらに良い記録と悪い記録を
     // 同時に投稿する。どの順序で処理されても、上位10件は
