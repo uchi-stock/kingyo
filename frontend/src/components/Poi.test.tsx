@@ -65,7 +65,8 @@ describe('Poi', () => {
       new DeviceOrientationEvent('deviceorientation', { beta: 45, gamma: 30 }),
     )
 
-    expect(marker.style.transform).toContain('translate(0px, 0px)')
+    // jsdomのバージョンにより、x/yが共に0の場合translate(0px)と1引数に短縮されることがある
+    expect(marker.style.transform).toMatch(/translate\(0px(?:, 0px)?\)/)
     expect(marker.style.transform).toContain('rotate(30deg)')
   })
 
@@ -402,7 +403,8 @@ describe('Poi', () => {
     const marker = screen.getByTestId('poi-marker')
     expect(marker.tagName).toBe('IMG')
     await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(marker.style.transform).toBe('translate(-50%, -50%) translate(0px, 0px) rotate(0deg)')
+    // jsdomのバージョンにより、x/yが共に0の場合translate(0px)と1引数に短縮されることがある
+    expect(marker.style.transform).toMatch(/^translate\(-50%, -50%\) translate\(0px(?:, 0px)?\) rotate\(0deg\)$/)
   })
 
   it('ポイが破れている場合、deviceorientationによる角度更新を受け付けない（issue #79）', () => {
@@ -448,6 +450,7 @@ describe('Poi', () => {
 
     fireEvent.pointerDown(pond, { clientX: 100, clientY: 25 })
 
-    expect(marker.style.transform).toContain('translate(0px, 0px)')
+    // jsdomのバージョンにより、x/yが共に0の場合translate(0px)と1引数に短縮されることがある
+    expect(marker.style.transform).toMatch(/translate\(0px(?:, 0px)?\)/)
   })
 })
