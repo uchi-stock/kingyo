@@ -1,3 +1,10 @@
+# [1.53.0](https://github.com/uchi-stock/kingyo/compare/v1.52.0...v1.53.0) (2027-01-02)
+
+
+### Features
+
+* **ranking:** ランキング投稿の回数制限とオリジン制限を追加する ([cf95cb6](https://github.com/uchi-stock/kingyo/commit/cf95cb6e57cf5effdc7ec4c8e82a2186487e47aa))
+
 # [1.52.0](https://github.com/uchi-stock/kingyo/compare/v1.51.1...v1.52.0) (2026-12-31)
 
 
