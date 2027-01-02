@@ -1,0 +1,12 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 7158863..d0424ac 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -16,7 +16,6 @@ jobs:
+   ci:
+     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.312.4
+     with:
+-      self_ref: v2.312.4
+       workspaces: true
+       node_version: 22
+       skip_verification_on_push: true
