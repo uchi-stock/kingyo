@@ -1,3 +1,10 @@
+## [1.53.1](https://github.com/uchi-stock/kingyo/compare/v1.53.0...v1.53.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([b448c70](https://github.com/uchi-stock/kingyo/commit/b448c709021d9f89136463f216e5726a14dbfcfa))
+
 # [1.53.0](https://github.com/uchi-stock/kingyo/compare/v1.52.0...v1.53.0) (2027-01-02)
 
 
